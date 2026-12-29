@@ -2,11 +2,10 @@
 set -euo pipefail
 
 SLUG="abkrino-analysis-tools"
-VER="1.0.0"
+VER="1.1.0"
 rm -rf dist_linux
 mkdir -p dist_linux
 
-# 1. Native Linux Offline Desktop Launcher (GTK WebKit2 / App-Mode Chrome-Chromium / Default Desktop Window)
 cat > dist_linux/launcher.py <<'PYEOF'
 #!/usr/bin/env python3
 import os, subprocess, sys, webbrowser
@@ -24,7 +23,6 @@ if not html_path:
 
 uri = "file://" + html_path
 
-# Prefer native GTK3 + WebKit2 window when gir1.2-webkit2 is present
 try:
     import gi
     gi.require_version("Gtk", "3.0")
@@ -34,7 +32,7 @@ try:
         gi.require_version("WebKit2", "4.0")
     from gi.repository import Gtk, WebKit2
     win = Gtk.Window(title="abkrino-analysis-tools — ABKRINO Offline-First")
-    win.set_default_size(1280, 820)
+    win.set_default_size(1320, 860)
     win.connect("destroy", Gtk.main_quit)
     wv = WebKit2.WebView()
     wv.load_uri(uri)
@@ -45,17 +43,15 @@ try:
 except Exception:
     pass
 
-# Fallback 2: Dedicated chromeless Desktop App Window (--app=...)
 for br in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"):
     if subprocess.call(["which", br], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-        subprocess.Popen([br, f"--app={uri}", "--window-size=1280,820"])
+        subprocess.Popen([br, f"--app={uri}", "--window-size=1320,860"])
         sys.exit(0)
 
 webbrowser.open(uri)
 PYEOF
 chmod +x dist_linux/launcher.py
 
-# 2. Build Debian/Ubuntu .deb package
 DEB_ROOT="dist_linux/deb_pkg"
 mkdir -p "${DEB_ROOT}/DEBIAN" "${DEB_ROOT}/usr/bin" "${DEB_ROOT}/usr/share/${SLUG}" "${DEB_ROOT}/usr/share/applications" "${DEB_ROOT}/usr/share/pixmaps"
 cp dist_linux/launcher.py "${DEB_ROOT}/usr/bin/${SLUG}"
@@ -66,7 +62,7 @@ cp assets/icon-512.png "${DEB_ROOT}/usr/share/pixmaps/${SLUG}.png"
 cat > "${DEB_ROOT}/usr/share/applications/${SLUG}.desktop" <<EOF
 [Desktop Entry]
 Name=${SLUG}
-Comment=ABKRINO Free Offline-First Windows Desktop Suite (.EXE): Fishbone Root-Cause, Structured Brainstorming, Mind Mapping, SCAMPER & Design Thinking in Egyptian Arabic.
+Comment=ABKRINO Free Offline-First Desktop Suite (v1.1): Ishikawa 5M Fishbone, Structured Monetization Brainstorming, 4-Pillar Mind Mapping, SCAMPER Pricing & Design Thinking MVP Calculator.
 Exec=/usr/bin/${SLUG}
 Icon=${SLUG}
 Terminal=false
@@ -82,12 +78,11 @@ Priority: optional
 Architecture: all
 Depends: python3
 Maintainer: Mahmoud Mansour <support@abkrino.app>
-Description: ABKRINO Free Offline-First Windows Desktop Suite (.EXE): Fishbone Root-Cause, Structured Brainstorming, Mind Mapping, SCAMPER & Design Thinking in Egyptian Arabic.
+Description: ABKRINO Free Offline-First Desktop Suite (v1.1): Ishikawa 5M Fishbone, Structured Monetization Brainstorming, 4-Pillar Mind Mapping, SCAMPER Pricing & Design Thinking MVP Calculator.
 EOF
 
 dpkg-deb --build "${DEB_ROOT}" "dist_linux/${SLUG}-linux.deb"
 
-# 3. Build Portable Single-File Linux .AppImage (x86_64)
 APPDIR="dist_linux/AppDir"
 mkdir -p "${APPDIR}/usr/bin"
 cp dist_linux/launcher.py "${APPDIR}/usr/bin/${SLUG}"
